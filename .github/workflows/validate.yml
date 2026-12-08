@@ -39,3 +39,17 @@ jobs:
       - name: Test web domain logic and in-memory SQLite
         run: pnpm --filter web test
       - run: pnpm --filter web build
+      - name: Install isolated Chromium browser
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Verify offline onboarding, vault, and ledger in Chromium
+        shell: bash
+        env:
+          E2E_OFFLINE_ONLY: "1"
+          BASE_URL: http://127.0.0.1:3001
+        run: |
+          set -euo pipefail
+          pnpm --filter web exec next start --hostname 127.0.0.1 --port 3001 > "$RUNNER_TEMP/betterbudgets-next.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 30 --retry-all-errors --retry-delay 1 "$BASE_URL/" > /dev/null
+          pnpm --filter web run test:e2e

@@ -90,7 +90,24 @@ async function unlockIfNeeded(page: Page) {
 }
 
 const browser = await chromium.launch();
-const context = await browser.newContext();
+const offlineOnly = process.env.E2E_OFFLINE_ONLY === "1";
+if (offlineOnly && !["127.0.0.1", "localhost"].includes(new URL(BASE).hostname)) {
+  throw new Error("Offline acceptance only runs on a loopback app");
+}
+const context = await browser.newContext(offlineOnly ? { serviceWorkers: "block" } : {});
+if (offlineOnly) {
+  // Exercise the browser's real local vault and SQLite. No remote auth, AI,
+  // synchronization, or other external service participates in this test.
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== new URL(BASE).origin) return route.abort();
+    if (url.pathname === "/api/auth/get-session" && route.request().method() === "GET") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+    }
+    if (url.pathname.startsWith("/api/")) return route.abort();
+    return route.continue();
+  });
+}
 const page = await context.newPage();
 const consoleErrors: string[] = [];
 page.on("console", (message) => {
