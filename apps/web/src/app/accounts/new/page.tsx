@@ -5,9 +5,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import AccountForm from "@/components/account-form";
+import VaultGate from "@/components/vault/gate";
 import { useAccounts } from "@/hooks/use-accounts";
 
 export default function NewAccountPage() {
+  return (
+    <VaultGate>
+      <NewAccountForm />
+    </VaultGate>
+  );
+}
+
+function NewAccountForm() {
   const accounts = useAccounts();
   const router = useRouter();
 

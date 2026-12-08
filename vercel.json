@@ -1,9 +1,10 @@
 {
   "version": 2,
+  "git": { "deploymentEnabled": { "fix/verified-vault-and-validation": false } },
   "framework": "nextjs",
-  "buildCommand": "pnpm --filter @betterbudgets/db db:generate && pnpm --filter @betterbudgets/db db:migrate:deploy && pnpm --filter web build",
+  "buildCommand": "pnpm --filter @betterbudgets/db db:generate && pnpm --filter web build",
   "devCommand": "pnpm --filter web dev:bare",
-  "installCommand": "pnpm install",
+  "installCommand": "pnpm install --frozen-lockfile",
   "regions": ["iad1"],
   "functions": {
     "apps/web/src/app/**/*.ts": {

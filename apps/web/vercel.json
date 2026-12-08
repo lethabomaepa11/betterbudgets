@@ -1,0 +1,1 @@
+{"git":{"deploymentEnabled":{"fix/verified-vault-and-validation":false}},"buildCommand":"pnpm --filter @betterbudgets/db db:generate && pnpm --filter web build","installCommand":"pnpm install --frozen-lockfile"}

@@ -10,6 +10,7 @@
  * 3. Protected ledger routes render after onboarding.
  * 4. Mobile users can open and dismiss the transaction chooser.
  * 5. Transfer and mobile-download entry points are reachable.
+ * 6. Direct account creation waits for the vault to unlock.
  */
 import { chromium, type Page } from "playwright";
 
@@ -173,7 +174,23 @@ if (mobileReady) {
   check("Escape dismisses transaction chooser", (await chooser.count()) === 0);
 }
 
-console.log("Case 5: no uncaught browser errors");
+console.log("Case 5: direct account creation requires an unlocked vault");
+// A full navigation clears the in-memory unlock session.
+await page.goto(`${BASE}/accounts/new`, { waitUntil: "domcontentloaded" });
+await page.getByText(/^Your budget is locked\./).waitFor();
+check("direct account entry shows the lock screen", await page.getByRole("textbox", { name: "Password", exact: true }).isVisible());
+const accountName = page.getByRole("textbox", { name: "Name", exact: true });
+const createAccount = page.getByRole("button", { name: "Create account", exact: true });
+check("account form is not mounted while locked", (await accountName.count()) === 0 && (await createAccount.count()) === 0);
+await unlockIfNeeded(page);
+await accountName.fill("Direct entry QA account");
+await createAccount.click();
+await page.waitForURL("**/accounts");
+const savedAccount = page.getByRole("link", { name: /Direct entry QA account/ });
+await savedAccount.waitFor();
+check("account is saved exactly once after unlocking", (await savedAccount.count()) === 1);
+
+console.log("Case 6: no uncaught browser errors");
 check("browser console is clean", consoleErrors.length === 0, consoleErrors.slice(0, 2).join(" | "));
 
 await context.close();
