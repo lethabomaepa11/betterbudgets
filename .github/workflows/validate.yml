@@ -32,6 +32,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Test the Vercel environment guard
+        run: node --test apps/web/scripts/check-vercel-environment.test.mjs
       - name: Generate Prisma client without connecting to a database
         run: pnpm --filter @betterbudgets/db db:generate
       - name: Typecheck each workspace without the Turbo package-manager launcher

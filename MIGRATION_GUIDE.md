@@ -132,3 +132,33 @@ Someone modified the database directly. Run `pnpm run db:migrate` to create a mi
 - [Prisma Migrate Deploy](https://www.prisma.io/docs/orm/prisma-migrate/workflows/migrations-deployment)
 - [Better Auth Migrations](https://www.better-auth.com/docs/concepts/database#migrations)
 - [Neon Direct Connections](https://neon.com/docs/connect/connection-pooling)
+## Vercel previews and production releases
+
+A GitHub PR preview is offline-only by default. Both supported Vercel build
+roots run the environment guard before Prisma generation or Next.js. Unknown
+build targets and previews without isolated fixtures fail closed.
+
+To enable a preview for one branch, add the following Vercel variables **only**
+for that named Git branch in the **Preview** environment. Do not add them to
+all Preview environments or reuse any shared or production credentials:
+
+| Name | Offline preview value |
+| --- | --- |
+| `BETTERBUDGETS_OFFLINE_PREVIEW_BRANCH` | Full Git branch name |
+| `DATABASE_URL` | `postgresql://fixture:fixture@127.0.0.1:1/offline_preview` |
+| `NEXT_PUBLIC_SERVER_URL` | `https://offline-preview.invalid` |
+| `BETTER_AUTH_URL` | `https://offline-preview.invalid` |
+| `CORS_ORIGIN` | `https://offline-preview.invalid` |
+| `BETTER_AUTH_SECRET` | A new secret with the prefix `betterbudgets-offline-preview-` followed by 64 random lowercase hex digits |
+| `GROQ_API_KEY` | `invalid-offline-preview-no-provider` |
+| `GROQ_MODEL` | `offline-preview-no-provider` |
+
+Leave Vercel system build metadata enabled. The offline preview only checks
+browser-local behavior; cloud auth, sync, and AI need a separately approved,
+isolated test environment. The guard never prints variable values.
+
+Production builds remain tied to GitHub `main`. They generate the Prisma
+client but **do not run migrations**. If a release changes the production
+schema, make the database migration a separate protected release step, with
+a disposable test run, backup or rollback plan, approval, and a compatibility
+check before merging code that requires the new schema.

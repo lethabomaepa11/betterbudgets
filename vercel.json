@@ -1,7 +1,7 @@
 {
   "version": 2,
   "framework": "nextjs",
-  "buildCommand": "pnpm --filter @betterbudgets/db db:generate && pnpm --filter web build",
+  "buildCommand": "node apps/web/scripts/check-vercel-environment.mjs && pnpm --filter @betterbudgets/db db:generate && pnpm --filter web build",
   "devCommand": "pnpm --filter web dev:bare",
   "installCommand": "pnpm install --frozen-lockfile",
   "regions": ["iad1"],
