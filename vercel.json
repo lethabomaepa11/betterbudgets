@@ -1,6 +1,5 @@
 {
   "version": 2,
-  "git": { "deploymentEnabled": { "fix/verified-vault-and-validation": false } },
   "framework": "nextjs",
   "buildCommand": "pnpm --filter @betterbudgets/db db:generate && pnpm --filter web build",
   "devCommand": "pnpm --filter web dev:bare",
