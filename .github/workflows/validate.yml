@@ -5,10 +5,23 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Loopback placeholders for build/config validation only. No database or
+    # real service is available in this job.
+    env:
+      NEXT_PUBLIC_SERVER_URL: http://127.0.0.1:3001
+      EXPO_PUBLIC_SERVER_URL: http://127.0.0.1:3001
+      BETTER_AUTH_URL: http://127.0.0.1:3001
+      CORS_ORIGIN: http://127.0.0.1:3001
+      BETTER_AUTH_SECRET: validate-only-not-a-real-auth-secret
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:1/betterbudgets_ci
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -19,6 +32,26 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check-types
-      - run: pnpm --filter server build
+      - name: Test the Vercel environment guard
+        run: node --test apps/web/scripts/check-vercel-environment.test.mjs
+      - name: Generate Prisma client without connecting to a database
+        run: pnpm --filter @betterbudgets/db db:generate
+      - name: Typecheck each workspace without the Turbo package-manager launcher
+        run: pnpm --recursive --if-present run check-types
+      - name: Test web domain logic and in-memory SQLite
+        run: pnpm --filter web test
       - run: pnpm --filter web build
+      - name: Install isolated Chromium browser
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Verify offline onboarding, vault, and ledger in Chromium
+        shell: bash
+        env:
+          E2E_OFFLINE_ONLY: "1"
+          BASE_URL: http://127.0.0.1:3001
+        run: |
+          set -euo pipefail
+          pnpm --filter web exec next start --hostname 127.0.0.1 --port 3001 > "$RUNNER_TEMP/betterbudgets-next.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 30 --retry-all-errors --retry-delay 1 "$BASE_URL/" > /dev/null
+          pnpm --filter web run test:e2e
